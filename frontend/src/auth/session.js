@@ -1,4 +1,4 @@
-export const SESSION_KEY = 'veterinaria.session'
+export const SESSION_KEY = 'veterinaria.session' 
 
 export function getTokenExpiration(token) {
   try {

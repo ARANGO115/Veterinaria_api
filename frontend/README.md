@@ -62,6 +62,19 @@ La URL de la API se incluye en el JavaScript publicado: no introduzcas secretos.
 El backend desplegado debe estar disponible por HTTPS y permitir solicitudes
 desde el origen de GitHub Pages mediante CORS.
 
+## Publicación en Vercel
+
+En la configuración del proyecto de Vercel, selecciona `frontend` como
+**Root Directory**, Vite como framework y `dist` como directorio de salida.
+Agrega `VITE_API_BASE_URL` en las variables de entorno de Vercel con la URL
+pública HTTPS de la API, incluido `/api`. No configures `VITE_GITHUB_PAGES` en
+Vercel: esa variable activa la ruta base y la navegación de GitHub Pages.
+
+Vercel usa `/` como ruta base. El archivo `frontend/vercel.json` permite abrir
+y recargar rutas como `/login` y `/dashboard`. Tras cambiar variables de
+entorno o configuración, genera un nuevo despliegue. El backend debe permitir
+solicitudes CORS desde el dominio de Vercel.
+
 ## Validaciones
 
 Desde `frontend/`:

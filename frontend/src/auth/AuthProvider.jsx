@@ -103,7 +103,7 @@ export function AuthProvider({ children }) {
       window.removeEventListener('auth:unauthorized', handleUnauthorized)
     }
   }, [clearSession, restore])
-
+ 
   useEffect(() => {
     if (!state.session) return undefined
 
