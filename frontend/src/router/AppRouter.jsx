@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthPage } from '../auth/AuthPage'
 import { AppLayout } from '../layout/AppLayout'
 import {
@@ -10,9 +10,11 @@ import {
 } from '../pages/Pages'
 import ProtectedRoute from './ProtectedRoute'
 
-function AppRouter() {
+function AppRouter({ useHashRouter = false, basename = '/' }) {
+  const Router = useHashRouter ? HashRouter : BrowserRouter
+
   return (
-    <BrowserRouter>
+    <Router basename={useHashRouter ? '/' : basename}>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<AuthPage />} />
@@ -27,7 +29,7 @@ function AppRouter() {
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
-    </BrowserRouter>
+    </Router>
   )
 }
 

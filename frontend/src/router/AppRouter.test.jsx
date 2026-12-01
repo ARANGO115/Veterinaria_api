@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { AuthProvider } from '../auth/AuthProvider'
 import api from '../services/api'
 import { SESSION_KEY } from '../auth/session'
@@ -81,5 +81,34 @@ describe('AppRouter', () => {
     expect(api.get).toHaveBeenCalledWith('/health')
     expect(api.get).toHaveBeenCalledWith('/pets')
     expect(api.get).toHaveBeenCalledWith('/appointments')
+  })
+
+  it('protects private routes using hash navigation on GitHub Pages', async () => {
+    window.history.replaceState({}, '', '/Veterinaria_api/#/dashboard')
+    render(
+      <AuthProvider>
+        <AppRouter useHashRouter />
+      </AuthProvider>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/login')
+  })
+
+  it('keeps the services link from replacing the hash route', async () => {
+    window.history.replaceState({}, '', '/Veterinaria_api/#/')
+    const scrollIntoView = jest.fn()
+    render(
+      <AuthProvider>
+        <AppRouter useHashRouter />
+      </AuthProvider>,
+    )
+    await act(async () => {})
+    document.getElementById('servicios').scrollIntoView = scrollIntoView
+
+    fireEvent.click(screen.getByRole('link', { name: 'Qué puedes hacer' }))
+
+    expect(scrollIntoView).toHaveBeenCalled()
+    expect(window.location.hash).toBe('#/')
   })
 })

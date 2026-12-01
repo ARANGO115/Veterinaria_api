@@ -40,6 +40,28 @@ Para desarrollo local, usa la URL del backend local, por ejemplo
 - El servidor que aloje el frontend debe devolver `index.html` para las rutas
   del navegador al cargar o actualizar una página interna.
 
+## Publicación en GitHub Pages
+
+El workflow `.github/workflows/deploy.yml` compila y publica el frontend al
+recibir cambios en `develop` y también se puede ejecutar manualmente. El build
+usa la ruta base `/Veterinaria_api/`.
+
+1. En GitHub, abre **Settings > Pages** y selecciona **GitHub Actions** como
+   fuente de publicación.
+2. En **Settings > Secrets and variables > Actions > Variables**, crea la
+   variable de repositorio `VITE_API_BASE_URL` con la URL pública HTTPS de la
+   API de Render, incluyendo `/api`, sin credenciales ni parámetros. El
+   despliegue falla si la variable falta o no es una URL HTTPS válida.
+3. Envía los cambios a `develop` o ejecuta **Deploy frontend to GitHub Pages**
+   manualmente desde la pestaña **Actions**.
+4. Abre `https://arango115.github.io/Veterinaria_api/`. La publicación usa rutas
+   como `/#/login` para que las páginas internas funcionen al recargar en
+   GitHub Pages; el desarrollo local conserva las rutas sin `#`.
+
+La URL de la API se incluye en el JavaScript publicado: no introduzcas secretos.
+El backend desplegado debe estar disponible por HTTPS y permitir solicitudes
+desde el origen de GitHub Pages mediante CORS.
+
 ## Validaciones
 
 Desde `frontend/`:

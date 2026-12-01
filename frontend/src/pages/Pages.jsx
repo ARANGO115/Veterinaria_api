@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useHref } from 'react-router-dom'
 import api from '../services/api'
 
 function messageFrom(error) {
@@ -120,6 +120,15 @@ function PetMark({ index = 0 }) {
 }
 
 export function HomePage() {
+  const homeHref = useHref('/')
+
+  function showServices(event) {
+    if (homeHref.includes('#/')) {
+      event.preventDefault()
+      document.getElementById('servicios')?.scrollIntoView()
+    }
+  }
+
   return (
     <main className="landing-page">
       <header className="landing-header">
@@ -135,7 +144,7 @@ export function HomePage() {
           <span>Casa <b>Vet</b></span>
         </Link>
         <nav className="landing-nav" aria-label="Navegación">
-          <a href="#servicios">Qué puedes hacer</a>
+          <a href="#servicios" onClick={showServices}>Qué puedes hacer</a>
           <Link className="button button-dark" to="/login">Entrar <span aria-hidden="true">↗</span></Link>
         </nav>
       </header>
