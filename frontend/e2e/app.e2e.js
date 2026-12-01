@@ -81,10 +81,10 @@ try {
       name: 'Login muestra encabezado y descripción',
       run: async () => {
         await loginPage.open()
-        assert.equal(await loginPage.getHeading(), 'Iniciar sesión')
+        assert.equal(await loginPage.getHeading(), 'Inicia sesión')
         assert.equal(
           await loginPage.getDescription(),
-          'Ruta pública para autenticarse en la plataforma.',
+          'Ingresa para consultar las mascotas y citas de tu familia.',
         )
       },
     },
@@ -95,22 +95,20 @@ try {
         await driver.executeScript('window.localStorage.clear()')
         await dashboardPage.open()
         assert.equal(new URL(await driver.getCurrentUrl()).pathname, '/login')
-        assert.equal(await loginPage.getHeading(), 'Iniciar sesión')
+        assert.equal(await loginPage.getHeading(), 'Inicia sesión')
       },
     },
     {
-      name: 'Dashboard con token sintético permite el acceso',
+      name: 'Mascotas sin sesión redirige a Login',
       run: async () => {
         await loginPage.open()
-        await driver.executeScript(
-          'window.localStorage.setItem("token", "e2e-test-token")',
-        )
-        await dashboardPage.open()
+        await driver.executeScript('window.localStorage.clear()')
+        await driver.get(`${baseUrl}/pets`)
         assert.equal(
           new URL(await driver.getCurrentUrl()).pathname,
-          '/dashboard',
+          '/login',
         )
-        assert.equal(await dashboardPage.getHeading(), 'Panel principal')
+        assert.equal(await loginPage.getHeading(), 'Inicia sesión')
       },
     },
   ]

@@ -1,33 +1,41 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import api from '../services/api'
 import { AuthContext } from './AuthContext'
-import { getTokenExpiration, isValidSession, readSession, SESSION_KEY } from './session'
+import {
+  getTokenExpiration,
+  isValidSession,
+  readSession,
+  SESSION_KEY,
+} from './session'
 
-const apiUrl = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '')
 const MAX_TIMEOUT = 2147483647
 
-async function responseError(response) {
-  const body = await response.json().catch(() => null)
-  return new Error(body?.message || `La solicitud falló (${response.status})`)
+function getErrorMessage(error) {
+  return (
+    error.response?.data?.message ||
+    error.response?.data?.errors?.join(' ') ||
+    error.message ||
+    'No se pudo completar la solicitud.'
+  )
 }
 
 export function AuthProvider({ children }) {
-  const [state, setState] = useState({ status: 'checking', session: null, error: null })
+  const [state, setState] = useState({
+    status: 'checking',
+    session: null,
+    error: null,
+  })
   const currentSession = useRef(null)
   const operation = useRef(0)
 
   const clearSession = useCallback((error = null) => {
     operation.current += 1
     currentSession.current = null
-    try {
-      localStorage.removeItem(SESSION_KEY)
-      setState({ status: 'anonymous', session: null, error })
-    } catch {
-      setState({
-        status: 'anonymous',
-        session: null,
-        error: 'No se pudo eliminar la sesión guardada en el navegador.',
-      })
-    }
+    localStorage.removeItem(SESSION_KEY)
+    localStorage.removeItem('token')
+    localStorage.removeItem('jwtToken')
+    localStorage.removeItem('accessToken')
+    setState({ status: 'anonymous', session: null, error })
   }, [])
 
   const restore = useCallback(async () => {
@@ -44,20 +52,14 @@ export function AuthProvider({ children }) {
         return
       }
 
-      const response = await fetch(`${apiUrl}/health`, {
-        headers: { Authorization: `Bearer ${session.token}` },
-      })
+      const { data } = await api.get('/health')
       if (version !== operation.current) return
-      if (response.status === 401 || !isValidSession(session)) {
-        clearSession()
-        return
-      }
-      if (!response.ok) throw await responseError(response)
-      const body = await response.json()
-      if (body.success !== true || body.message !== 'Veterinaria API funcionando correctamente') {
+      if (
+        data.success !== true ||
+        data.message !== 'Veterinaria API funcionando correctamente'
+      ) {
         throw new Error('La API devolvió una respuesta de validación inesperada.')
       }
-      if (version !== operation.current) return
       if (!isValidSession(session)) {
         clearSession()
         return
@@ -70,7 +72,7 @@ export function AuthProvider({ children }) {
         setState({
           status: 'error',
           session: null,
-          error: `No se pudo verificar la sesión: ${error.message}`,
+          error: `No se pudo verificar la sesión: ${getErrorMessage(error)}`,
         })
       }
     }
@@ -91,20 +93,32 @@ export function AuthProvider({ children }) {
     const handleStorage = (event) => {
       if (event.key === SESSION_KEY || event.key === null) restore()
     }
+    const handleUnauthorized = () => {
+      clearSession('La sesión ha expirado o ya no es válida.')
+    }
     window.addEventListener('storage', handleStorage)
-    return () => window.removeEventListener('storage', handleStorage)
-  }, [restore])
+    window.addEventListener('auth:unauthorized', handleUnauthorized)
+    return () => {
+      window.removeEventListener('storage', handleStorage)
+      window.removeEventListener('auth:unauthorized', handleUnauthorized)
+    }
+  }, [clearSession, restore])
 
   useEffect(() => {
-    if (!state.session) return
+    if (!state.session) return undefined
+
     let timer
     const checkExpiration = () => {
       if (currentSession.current?.token !== state.session.token) return
-      const remaining = getTokenExpiration(state.session.token)?.expiresAt - Date.now()
+      const remaining =
+        getTokenExpiration(state.session.token)?.expiresAt - Date.now()
       if (!Number.isFinite(remaining) || remaining <= 0) {
         clearSession()
       } else {
-        timer = window.setTimeout(checkExpiration, Math.min(remaining, MAX_TIMEOUT))
+        timer = window.setTimeout(
+          checkExpiration,
+          Math.min(remaining, MAX_TIMEOUT),
+        )
       }
     }
     checkExpiration()
@@ -116,13 +130,8 @@ export function AuthProvider({ children }) {
     if (!currentSession.current) {
       setState({ status: 'anonymous', session: null, error: null })
     }
-    const response = await fetch(`${apiUrl}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    })
-    if (!response.ok) throw await responseError(response)
-    const body = await response.json()
+
+    const { data: body } = await api.post('/auth/login', { email, password })
     const session = body.data
     if (!body.success || !isValidSession(session)) {
       throw new Error('La respuesta de autenticación no contiene una sesión válida.')
@@ -137,24 +146,6 @@ export function AuthProvider({ children }) {
     return session.user
   }, [])
 
-  const authFetch = useCallback(async (path, options = {}) => {
-    if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) {
-      throw new Error('La ruta de la API debe comenzar con /.')
-    }
-    const session = currentSession.current
-    if (!isValidSession(session)) {
-      if (session) clearSession()
-      throw new Error('No hay una sesión válida.')
-    }
-    const headers = new Headers(options.headers)
-    headers.set('Authorization', `Bearer ${session.token}`)
-    const response = await fetch(`${apiUrl}${path}`, { ...options, headers })
-    if (response.status === 401 && currentSession.current?.token === session.token) {
-      clearSession('La sesión ha expirado o ya no es válida.')
-    }
-    return response
-  }, [clearSession])
-
   const value = {
     user: state.session?.user ?? null,
     token: state.session?.token ?? null,
@@ -163,7 +154,6 @@ export function AuthProvider({ children }) {
     login,
     logout: clearSession,
     retrySession: restore,
-    authFetch,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

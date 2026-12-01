@@ -8,14 +8,14 @@ export default class LoginPage {
 
   async open() {
     await this.driver.get(`${this.baseUrl}/login`)
-    await this.driver.wait(until.elementLocated(By.css('h1')), 10000)
+    await this.driver.wait(until.elementLocated(By.css('.auth-form-wrap h2')), 10000)
   }
 
   async getHeading() {
-    return this.driver.findElement(By.css('h1')).getText()
+    return this.driver.findElement(By.css('.auth-form-wrap h2')).getText()
   }
 
   async getDescription() {
-    return this.driver.findElement(By.css('main p')).getText()
+    return this.driver.findElement(By.css('.auth-subtitle')).getText()
   }
 }
