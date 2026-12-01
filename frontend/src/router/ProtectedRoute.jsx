@@ -1,17 +1,26 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
-
-function hasSessionToken() {
-  return Boolean(
-    localStorage.getItem('token') ||
-      localStorage.getItem('jwtToken') ||
-      localStorage.getItem('accessToken'),
-  )
-}
+import { useAuth } from '../auth/AuthContext'
 
 function ProtectedRoute() {
+  const { status, error, retrySession } = useAuth()
   const location = useLocation()
 
-  if (!hasSessionToken()) {
+  if (status === 'checking') {
+    return <main className="loading-screen">Revisando tu sesión...</main>
+  }
+
+  if (status === 'error') {
+    return (
+      <main className="loading-screen">
+        <p role="alert">{error}</p>
+        <button className="button button-dark" onClick={retrySession} type="button">
+          Volver a intentar
+        </button>
+      </main>
+    )
+  }
+
+  if (status !== 'authenticated') {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
 
