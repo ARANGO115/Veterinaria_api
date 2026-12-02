@@ -28,7 +28,7 @@ Para desarrollo local, usa la URL del backend local, por ejemplo
 
 - Públicas: `/`, `/login` y `/register`.
 - Protegidas: `/dashboard`, `/pets` y `/appointments`; sin sesión se redirige
-  al inicio de sesión.
+  a la página principal, desde donde se puede iniciar sesión.
 - `src/services/api.js` exporta la instancia compartida de Axios. El interceptor
   toma el JWT de la sesión y lo envía como `Authorization: Bearer <token>`.
 - El inicio de sesión valida la sesión con `GET /api/health`; mascotas y citas
@@ -62,6 +62,14 @@ La URL de la API se incluye en el JavaScript publicado: no introduzcas secretos.
 El backend desplegado debe estar disponible por HTTPS y permitir solicitudes
 desde el origen de GitHub Pages mediante CORS.
 
+## Publicación en Render
+
+En el Static Site del frontend, abre **Redirects/Rewrites** y agrega una regla:
+**Source** `/*`, **Destination** `/index.html`, **Action** `Rewrite`. Guarda
+la configuración. Así se puede abrir o recargar una ruta interna y React Router
+decide si permite el acceso. Esta regla se configura en Render; el archivo
+`vercel.json` no se aplica allí.
+
 ## Publicación en Vercel
 
 En la configuración del proyecto de Vercel, selecciona `frontend` como
@@ -84,3 +92,24 @@ npm run lint
 npm test -- --runInBand
 npm run build
 ```
+
+### Pruebas de navegador con Selenium
+
+Se requieren Chrome, Node.js 22, las dependencias instaladas tanto en
+`frontend/` como en `backend/`, y el ejecutable `mongod` de MongoDB disponible
+en el PATH. Si `mongod` no está en el PATH, indica su ruta antes de ejecutar:
+
+```powershell
+cd frontend
+$env:MONGOD_BINARY = 'C:\Program Files\MongoDB\Server\8.3\bin\mongod.exe'
+npm run test:e2e
+```
+
+La ruta de MongoDB depende de la instalación. La prueba inicia una instancia
+local con una base temporal, el backend y Vite en puertos locales; no usa MongoDB
+Atlas ni la API de producción. Al finalizar elimina la base temporal. Las
+capturas se guardan en una carpeta nueva dentro de `e2e/screenshots/`, ignorada
+por Git. Se cubren acceso protegido, credenciales incorrectas, inicio de sesión,
+registro de mascota, programación y cancelación de cita; la persistencia se
+comprueba recargando la pantalla. Las capturas son de pruebas locales, no de UAT
+en producción. El resultado de la ejecución se muestra en la terminal.

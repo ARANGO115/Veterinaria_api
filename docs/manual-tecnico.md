@@ -258,12 +258,10 @@ protegida con un token; `/api/health` también requiere JWT.
 - El README de `frontend/` documenta además Vercel como alternativa, con
   `frontend` como directorio raíz, `dist` como salida y `frontend/vercel.json`
   para redirigir las rutas de la SPA.
-- La configuración Vite actual establece `/Veterinaria_api/` como base de los
-  builds y preview. Esa ruta corresponde a GitHub Pages; antes de publicar en
-  Render Static Site u otro host en la raíz, hay que configurar `base: '/'` para
-  esa plataforma y confirmar que las rutas internas se reescriban a
-  `index.html`. No se debe asumir que el build actual es portable sin ese
-  ajuste.
+- En Render Static Site, no se debe activar `VITE_GITHUB_PAGES`: Vite usa `/`
+  como base. En **Redirects/Rewrites**, configurar `/*` → `/index.html` con
+  acción **Rewrite** para que las rutas internas sean atendidas por React Router.
+  Las rutas protegidas sin sesión redirigen a la página principal.
 
 El backend usa actualmente `cors()` sin lista de orígenes permitidos. Para una
 publicación de producción estable, conviene restringir CORS al dominio real del

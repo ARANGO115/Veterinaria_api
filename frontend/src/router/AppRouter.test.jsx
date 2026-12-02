@@ -66,11 +66,21 @@ describe('AppRouter', () => {
     expect(screen.getByLabelText('Correo electrónico')).toBeInTheDocument()
   })
 
-  it('redirects to login when a private route has no session', async () => {
-    renderAtPath('/dashboard')
+  it.each(['/dashboard', '/pets', '/appointments'])('redirects %s to the home page without a session', async (path) => {
+    renderAtPath(path)
+
+    expect(await screen.findByRole('heading', { name: /La salud de tu mascota/ })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/')
+  })
+
+  it('preserves the requested private route when entering from the home page', async () => {
+    renderAtPath('/appointments')
+
+    await screen.findByRole('heading', { name: /La salud de tu mascota/ })
+    fireEvent.click(screen.getByRole('link', { name: /Ya tengo una cuenta/ }))
 
     expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
-    expect(window.location.pathname).toBe('/login')
+    expect(window.history.state.usr.from.pathname).toBe('/appointments')
   })
 
   it('allows a valid session to open the private dashboard', async () => {
@@ -83,6 +93,14 @@ describe('AppRouter', () => {
     expect(api.get).toHaveBeenCalledWith('/appointments')
   })
 
+  it('allows a valid session to open appointments directly', async () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(validSession()))
+    renderAtPath('/appointments')
+
+    expect(await screen.findByRole('heading', { name: 'Tu agenda.' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/appointments')
+  })
+
   it('protects private routes using hash navigation on GitHub Pages', async () => {
     window.history.replaceState({}, '', '/Veterinaria_api/#/dashboard')
     render(
@@ -91,8 +109,8 @@ describe('AppRouter', () => {
       </AuthProvider>,
     )
 
-    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument()
-    expect(window.location.hash).toBe('#/login')
+    expect(await screen.findByRole('heading', { name: /La salud de tu mascota/ })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/')
   })
 
   it('keeps the services link from replacing the hash route', async () => {

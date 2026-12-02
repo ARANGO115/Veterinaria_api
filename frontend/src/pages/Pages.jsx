@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useHref } from 'react-router-dom'
+import { Link, useHref, useLocation } from 'react-router-dom'
 import api from '../services/api'
 
 function messageFrom(error) {
@@ -92,7 +92,7 @@ function formatDate(value, options = { day: 'numeric', month: 'short', year: 'nu
   if (!value) return 'Fecha pendiente'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return 'Fecha pendiente'
-  return new Intl.DateTimeFormat('es', options).format(date)
+  return new Intl.DateTimeFormat('es', { ...options, timeZone: 'UTC' }).format(date)
 }
 
 function getPetName(appointment) {
@@ -121,6 +121,7 @@ function PetMark({ index = 0 }) {
 
 export function HomePage() {
   const homeHref = useHref('/')
+  const location = useLocation()
 
   function showServices(event) {
     if (homeHref.includes('#/')) {
@@ -145,7 +146,7 @@ export function HomePage() {
         </Link>
         <nav className="landing-nav" aria-label="Navegación">
           <a href="#servicios" onClick={showServices}>Qué puedes hacer</a>
-          <Link className="button button-dark" to="/login">Entrar <span aria-hidden="true">↗</span></Link>
+          <Link className="button button-dark" to="/login" state={location.state}>Entrar <span aria-hidden="true">↗</span></Link>
         </nav>
       </header>
 
@@ -156,7 +157,7 @@ export function HomePage() {
           <p>Ten sus datos y próximas citas en un solo lugar. Fácil de consultar, simple de mantener al día.</p>
           <div className="landing-actions">
             <Link className="button button-dark button-large" to="/register">Crear mi cuenta <span aria-hidden="true">↗</span></Link>
-            <Link className="text-link" to="/login">Ya tengo una cuenta <span aria-hidden="true">→</span></Link>
+            <Link className="text-link" to="/login" state={location.state}>Ya tengo una cuenta <span aria-hidden="true">→</span></Link>
           </div>
           <div className="landing-trust">
             <span className="trust-stamp">CV</span>
