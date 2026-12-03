@@ -13,7 +13,7 @@ una conexión a internet y acceso a la dirección web que te entregue el equipo
 del proyecto.
 
 > **Dirección del sitio:**
-https://veterinaria-api-17mg.onrender.com/
+https://veterinaria-apiexample.onrender.com/
 
 La aplicación tiene estas secciones:
 
